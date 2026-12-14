@@ -1,0 +1,22 @@
+{
+  "name": "agora",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "vue": "3.2.37",
+    "dexie": "4.4.7"
+  },
+  "devDependencies": {
+    "vite": "3.0.8",
+    "@vitejs/plugin-vue": "3.0.3",
+    "vue-tsc": "0.39.5",
+    "typescript": "4.7.4",
+    "playwright": "1.59.1"
+  }
+}

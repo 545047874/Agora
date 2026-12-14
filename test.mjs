@@ -1,0 +1,27 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch()
+try {
+const p=await browser.newPage({viewport:{width:1350,height:850}})
+p.setDefaultTimeout(5000)
+p.on('pageerror',console.error)
+await p.goto('http://127.0.0.1:5173/')
+await p.waitForSelector('article')
+await p.screenshot({path:'/private/tmp/agora-reader.png'})
+await p.getByText('＋ 导入文章').click()
+await p.getByPlaceholder('文章标题').fill('Test')
+await p.locator('form textarea').fill('One\n\nTwo')
+await p.getByText('保存并阅读').click()
+await p.locator('h1').filter({hasText:'Test'}).click()
+await p.locator('.text').evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);e.dispatchEvent(new MouseEvent('mouseup'))})
+await p.getByText('写批注').click()
+await p.locator('aside textarea').fill('批注测试')
+await p.waitForTimeout(200)
+await p.reload()
+await p.waitForSelector('.marked')
+assert.equal(await p.locator('.marked').textContent(),'One\n\nTwo')
+assert.equal(await p.locator('aside textarea').inputValue(),'批注测试')
+await p.getByText('移除').click()
+assert.equal(await p.locator('.marked').count(),0)
+console.log('Import, highlight, notes, reload, removal passed')
+} finally {await browser.close()}
