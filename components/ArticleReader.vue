@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import AssistantDialog from "./AssistantDialog.vue";
 import { computed, ref } from "vue";
 import type { Paper, Note } from "../data/types";
 import { splitText, readSelection } from "../reader/annotations";
+const assistant = ref<InstanceType<typeof AssistantDialog>>();
 const props = defineProps<{ doc: Paper; active: number }>();
 const emit = defineEmits(["highlight", "notes"]);
 const reader = ref<HTMLElement>(),
@@ -33,7 +35,7 @@ defineExpose({ reset, locate });
   <main ref="viewport">
     <div class="bar">
       <span>{{ doc.topic }}</span
-      ><b></b
+      ><button @click="assistant?.open(doc.body)">AI 问答</button><b></b
       ><button aria-label="缩小字号" @click="size = Math.max(15, size - 2)">
         A−</button
       ><button aria-label="放大字号" @click="size = Math.min(29, size + 2)">
@@ -69,9 +71,15 @@ defineExpose({ reset, locate });
       </div>
     </article>
     <div v-if="selection" class="tools">
-      <button @mousedown.prevent @click="highlight(false)">高亮</button
+      <button
+        @mousedown.prevent
+        @click="assistant?.open(doc.body.slice(selection.start, selection.end))"
+      >
+        提问</button
+      ><button @mousedown.prevent @click="highlight(false)">高亮</button
       ><button @mousedown.prevent @click="highlight(true)">写批注</button
       ><button @click="selection = undefined">×</button>
     </div>
+    <AssistantDialog :key="doc.id" ref="assistant" />
   </main>
 </template>

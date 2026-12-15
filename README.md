@@ -19,3 +19,6 @@
 - composables/useLibrary.ts 管理文章列表、当前文章和批注的增删改。写入失败时向界面提供错误信息。
 - data/types.ts 定义数据结构，samples.ts 保存练习文章，repository.ts 负责 IndexedDB 初始化、读写和 JSON 导出。
 - reader/annotations.ts 将选区转换为原文偏移量，并将重叠高亮拆成可渲染的文本片段。
+
+## 本地 AI 阅读
+启动本机 Ollama，默认模型 deepseek-r1:latest。可在启动 npm run dev 前通过 AGORA_MODEL 指定本机支持聊天的模型。点击 AI 问答或选中原文后提问，发送前可核对内容。每次独立请求，原文限 6000 个 UTF-16 单元。使用 Vite 开发或预览服务提供本机代理，仅部署静态 dist 不含该接口。测试命令 node tests/assistant.mjs。

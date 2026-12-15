@@ -10,7 +10,7 @@ try {
   await p.screenshot({ path: "/private/tmp/agora-reader.png" });
   await p.getByText("＋ 导入文章").click();
   await p.getByPlaceholder("文章标题").fill("Test");
-  await p.locator("form textarea").fill("One\n\nTwo");
+  await p.getByPlaceholder("粘贴原文或选择").fill("One\n\nTwo");
   await p.getByText("保存并阅读").click();
   await p.locator("h1").filter({ hasText: "Test" }).click();
   await p.locator(".text").evaluate((e) => {
