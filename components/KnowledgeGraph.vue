@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { relations } from "../graph/relations";
+import ForceGraph from "./ForceGraph.vue";
 import type { Paper } from "../data/types";
+const network = ref(false);
 const props = defineProps<{ papers: Paper[]; current: string }>();
 const emit = defineEmits(["jump"]);
 const dialog = ref<HTMLDialogElement>();
@@ -38,8 +40,17 @@ defineExpose({ open });
         >在批注里写入 [[文章标题]]，建立双向关联。</small
       >
     </p>
+    <button :aria-pressed="!network" @click="network = false">树状视图</button>
+    <button :aria-pressed="network" @click="network = true">力导向图</button>
     <p v-if="!groups.length">没有匹配的节点</p>
-    <div class="canvas">
+    <ForceGraph
+      v-else-if="network"
+      :groups="groups"
+      :current="current"
+      @filter="query = $event"
+      @jump="jump"
+    />
+    <div v-else class="canvas">
       <div v-for="group in groups" :key="group.topic" class="tree">
         <div class="topic">{{ group.topic }}</div>
         <div>
