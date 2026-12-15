@@ -20,11 +20,20 @@ const end = computed(() =>
     : props.doc.offsets[page.value] - 2,
 );
 const text = computed(() => props.doc.body.slice(start.value, end.value));
+const citation = ref<Note>();
+async function showSource(offset: number, length: number) {
+  citation.value = { start: offset, end: offset + length, note: "" };
+  await nextTick();
+  await locate(offset);
+}
 const segments = computed(() =>
   splitText({
     ...props.doc,
     body: text.value,
-    notes: props.doc.notes
+    notes: (citation.value
+      ? [...props.doc.notes, citation.value]
+      : props.doc.notes
+    )
       .filter((n) => n.start >= start.value && n.end <= end.value)
       .map((n) => ({
         ...n,
@@ -68,6 +77,7 @@ function saveTranslation(text: string) {
   highlight(false);
 }
 function reset() {
+  citation.value = undefined;
   selection.value = undefined;
   viewport.value?.scrollTo(0, 0);
 }
@@ -81,7 +91,7 @@ async function locate(start: number) {
     ?.querySelector("#s" + start)
     ?.scrollIntoView({ block: "center" });
 }
-defineExpose({ reset, locate });
+defineExpose({ reset, locate, showSource });
 </script>
 <template>
   <main ref="viewport">
@@ -152,6 +162,7 @@ defineExpose({ reset, locate });
           :id="'s' + s.a"
           :class="{
             marked: s.highlight,
+            cited: citation && s.a >= citation.start && s.a < citation.end,
             focus: doc.notes[active]?.start === s.a,
           }"
           >{{ s.text }}</span
@@ -185,6 +196,9 @@ defineExpose({ reset, locate });
 </template>
 
 <style scoped>
+.text .cited {
+  background: #c9eddf;
+}
 .pager {
   display: flex;
   align-items: center;

@@ -9,11 +9,21 @@ import NotesPanel from "./components/NotesPanel.vue";
 import { useLibraryStore } from "./stores/library";
 import { storeToRefs } from "pinia";
 import type { Draft, Paper, Note } from "./data/types";
+import ResearchDialog from "./components/ResearchDialog.vue";
+import type { Passage } from "./research/retrieve";
 
 const store = useLibraryStore();
 const { docs, doc, error } = storeToRefs(store);
 const { choose, add, append, edit, remove, backup } = store;
 void store.initialize();
+const research = ref<InstanceType<typeof ResearchDialog>>();
+async function showSource(source: Passage) {
+  const paper = docs.value.find((p) => p.id === source.id);
+  if (!paper) return;
+  openPaper(paper);
+  await nextTick();
+  reader.value?.showSource(source.start, source.text.length);
+}
 const graph = ref<InstanceType<typeof KnowledgeGraph>>();
 const library = ref<InstanceType<typeof LibraryPanel>>();
 const notes = ref<InstanceType<typeof NotesPanel>>();
@@ -80,6 +90,7 @@ function removeNote(index: number) {
       :open="side === 'library'"
       @choose="openPaper"
       @graph="graph?.open()"
+      @research="research?.open()"
     />
     <ArticleReader
       ref="reader"
@@ -97,6 +108,7 @@ function removeNote(index: number) {
       @remove="removeNote"
     />
   </section>
+  <ResearchDialog ref="research" @jump="showSource" />
   <KnowledgeGraph
     v-if="doc"
     ref="graph"

@@ -1,7 +1,9 @@
+import type { Vector } from "../research/retrieve";
 import Dexie, { type EntityTable } from "dexie";
 import type { Paper, Chat } from "./types";
 import { samples } from "./samples";
 export const db = new Dexie("Agora") as Dexie & {
+  vectors: EntityTable<Vector, "key">;
   pdfs: EntityTable<{ id: string; file: Blob }, "id">;
   papers: EntityTable<Paper, "id">;
   chats: EntityTable<Chat, "id">;
@@ -10,6 +12,7 @@ db.version(1).stores({ papers: "id" });
 db.version(2).stores({ chats: "id,paperId" });
 
 db.version(3).stores({ pdfs: "id" });
+db.version(4).stores({ vectors: "key" });
 export async function loadPapers() {
   await db.transaction("rw", db.papers, async () => {
     if (!(await db.papers.count())) await db.papers.bulkPut(samples);

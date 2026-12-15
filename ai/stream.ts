@@ -6,6 +6,7 @@ export async function ask(
   history: Turn[],
   signal: AbortSignal,
   onText: (value: string) => void,
+  research = false,
 ) {
   const response = await fetch("/api/assistant", {
     method: "POST",
@@ -14,12 +15,11 @@ export async function ask(
       text,
       question,
       target,
-      history: history
-        .slice(-6)
-        .map(({ question, answer }) => ({
-          question,
-          answer: answer.slice(0, 2400),
-        })),
+      research,
+      history: history.slice(-6).map(({ question, answer }) => ({
+        question,
+        answer: answer.slice(0, 2400),
+      })),
     }),
     signal,
   });

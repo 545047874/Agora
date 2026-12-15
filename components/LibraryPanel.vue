@@ -4,7 +4,7 @@ import { useLibraryStore } from "../stores/library";
 import { storeToRefs } from "pinia";
 const { docs, doc } = storeToRefs(useLibraryStore());
 defineProps<{ open: boolean }>();
-defineEmits(["choose", "graph"]);
+defineEmits(["choose", "graph", "research"]);
 const q = ref("");
 const search = ref<HTMLInputElement>();
 defineExpose({
@@ -33,6 +33,7 @@ const results = computed(() =>
       aria-label="搜索资料"
       v-model="q"
     />
+    <button @click="$emit('research')">知识库问答</button>
     <button @click="$emit('graph')">知识图谱</button>
     <h4>全部资料　{{ results.length }}</h4>
     <button
