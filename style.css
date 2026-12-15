@@ -69,11 +69,44 @@ button:hover {
 section {
   display: grid;
   height: calc(100dvh - 68px);
-  grid-template-columns: clamp(236px, 20vw, 310px) minmax(0, 1fr) clamp(
-      287px,
-      24vw,
-      390px
-    );
+  grid-template-columns: var(--left) 0 minmax(0, 1fr) 0 var(--right);
+  grid-template-rows: minmax(0, 1fr);
+}
+section > * {
+  grid-row: 1;
+}
+section > nav {
+  grid-column: 1;
+}
+section > main {
+  grid-column: 3;
+}
+section > aside {
+  grid-column: 5;
+}
+header .divide {
+  flex: 0 0 1px;
+  height: 20px;
+  background: #dbe5de;
+}
+button[aria-expanded="true"],
+button[aria-pressed="true"] {
+  background: #e2eee7;
+  color: var(--pine);
+}
+.bar > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar button,
+header button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+section:has(.dragging) {
+  user-select: none;
 }
 nav,
 aside,
@@ -171,7 +204,7 @@ textarea {
   border-bottom: var(--line);
 }
 article {
-  padding: 6% 8% 100px;
+  padding: min(6%, 56px) min(8%, 60px) 100px;
   max-width: 830px;
   margin: auto;
   overflow-wrap: anywhere;
@@ -179,6 +212,7 @@ article {
 h1 {
   font: bold clamp(32px, 3vw, 46px)/1.12 Georgia;
   letter-spacing: -1px;
+  text-wrap: balance;
   margin: 4px 0 18px;
 }
 .text {
@@ -246,7 +280,7 @@ form > * {
     display: block;
     width: 100%;
   }
-  header small {
+  header .divide {
     display: none;
   }
   strong {
@@ -261,7 +295,7 @@ form > * {
     font-size: 13px;
     padding: 9px 6px;
   }
-  svg {
+  header svg {
     width: 20px;
   }
   article {
@@ -270,6 +304,9 @@ form > * {
   .bar {
     height: 58px;
   }
+  .bar button {
+    padding: 9px 7px;
+  }
   .bar span {
     max-width: 40%;
     overflow: hidden;
@@ -277,5 +314,23 @@ form > * {
   }
   .tools {
     z-index: 3;
+  }
+}
+
+@media (max-width: 380px) {
+  header {
+    padding-inline: 5px;
+  }
+  header strong {
+    font-size: 19px;
+    gap: 3px;
+    margin-right: 8px;
+  }
+  header button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .bar {
+    padding-inline: 5px;
   }
 }

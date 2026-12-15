@@ -6,7 +6,7 @@ import { computed, ref, watch, nextTick } from "vue";
 import type { Paper, Note } from "../data/types";
 import { splitText, readSelection } from "../reader/annotations";
 const assistant = ref<InstanceType<typeof AssistantDialog>>();
-const props = defineProps<{ doc: Paper; active: number }>();
+const props = defineProps<{ doc: Paper; active: number; notesOpen: boolean }>();
 const emit = defineEmits(["highlight", "notes", "collect"]);
 const reader = ref<HTMLElement>(),
   viewport = ref<HTMLElement>();
@@ -117,7 +117,13 @@ defineExpose({ reset, locate, showSource });
         A−</button
       ><button aria-label="放大字号" @click="size = Math.min(29, size + 2)">
         A＋</button
-      ><button @click="$emit('notes')">批注 {{ doc.notes.length }}</button>
+      ><button
+        :title="notesOpen ? '收起批注' : '展开批注'"
+        :aria-expanded="notesOpen"
+        @click="$emit('notes')"
+      >
+        批注 {{ doc.notes.length }}
+      </button>
     </div>
     <div v-if="doc.offsets" class="pager">
       <button :disabled="page === 1" @click="navigate(page - 1)">上一页</button>

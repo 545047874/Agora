@@ -2,6 +2,8 @@
 import { ref, nextTick } from "vue";
 import VocabularyDialog from "./components/VocabularyDialog.vue";
 import KnowledgeGraph from "./components/KnowledgeGraph.vue";
+import PanelDivider from "./components/PanelDivider.vue";
+import { useWorkspace } from "./composables/useWorkspace";
 import WorkspaceHeader from "./components/WorkspaceHeader.vue";
 import ImportDialog from "./components/ImportDialog.vue";
 import LibraryPanel from "./components/LibraryPanel.vue";
@@ -31,16 +33,19 @@ const library = ref<InstanceType<typeof LibraryPanel>>();
 const notes = ref<InstanceType<typeof NotesPanel>>();
 const reader = ref<InstanceType<typeof ArticleReader>>();
 const dialog = ref<InstanceType<typeof ImportDialog>>();
-type Panel = "library" | "notes";
-const side = ref<Panel | "">("");
+const {
+  compact,
+  overlay: side,
+  focus,
+  visible,
+  layout,
+  resize,
+  toggle,
+  openNotes,
+  reset,
+} = useWorkspace();
 const active = ref(-1);
 
-function panel(name: Panel) {
-  if (matchMedia("(max-width:980px)").matches) {
-    side.value = side.value === name ? "" : name;
-  } else if (name === "library") library.value?.focus();
-  else notes.value?.focus();
-}
 function resetView() {
   side.value = "";
   active.value = -1;
@@ -58,7 +63,8 @@ async function importPaper(draft: Draft) {
 }
 async function highlight(note: Note, write: boolean) {
   active.value = append(note);
-  side.value = write ? "notes" : "";
+  if (write) openNotes();
+  else side.value = "";
   await nextTick();
   notes.value?.reveal(active.value, write);
 }
@@ -82,12 +88,24 @@ function removeNote(index: number) {
 <template>
   <div v-if="error" role="alert">{{ error }}</div>
   <WorkspaceHeader
-    @library="panel('library')"
+    :expanded="visible('library')"
+    :focused="focus"
+    :compact="compact"
+    @library="toggle('library')"
+    @focus="focus = !focus"
+    @reset="reset"
     @backup="backup"
     @import="dialog?.open()"
   />
-  <section v-if="doc">
+  <section
+    v-if="doc"
+    :style="{
+      '--left': layout.library.width + 'px',
+      '--right': layout.notes.width + 'px',
+    }"
+  >
     <LibraryPanel
+      v-show="visible('library')"
       ref="library"
       :open="side === 'library'"
       @choose="openPaper"
@@ -96,15 +114,32 @@ function removeNote(index: number) {
       @research="research?.open()"
       @vocabulary="vocabulary?.open()"
     />
+    <PanelDivider
+      v-if="!compact && visible('library')"
+      style="grid-column: 2"
+      label="调整资料库宽度"
+      :bounds="layout.library"
+      @resize="resize('library', $event)"
+    />
     <ArticleReader
+      :notes-open="visible('notes')"
       ref="reader"
       :doc="doc"
       :active="active"
-      @notes="panel('notes')"
+      @notes="toggle('notes')"
       @highlight="highlight"
       @collect="vocabulary?.open($event)"
     />
+    <PanelDivider
+      v-if="!compact && visible('notes')"
+      style="grid-column: 4"
+      label="调整批注宽度"
+      right
+      :bounds="layout.notes"
+      @resize="resize('notes', $event)"
+    />
     <NotesPanel
+      v-show="visible('notes')"
       ref="notes"
       :doc="doc"
       :open="side === 'notes'"
