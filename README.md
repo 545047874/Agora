@@ -22,3 +22,5 @@
 
 ## 本地 AI 阅读
 启动本机 Ollama，默认模型 deepseek-r1:latest。可在启动 npm run dev 前通过 AGORA_MODEL 指定本机支持聊天的模型。点击 AI 问答或选中原文后提问，发送前可核对内容。每次独立请求，原文限 6000 个 UTF-16 单元。使用 Vite 开发或预览服务提供本机代理，仅部署静态 dist 不含该接口。测试命令 node tests/assistant.mjs。
+
+选中原文后点击「翻译」，选择中文或英文，完成后可保存为原文批注。运行 node tests/translation.mjs 验证。

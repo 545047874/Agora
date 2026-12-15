@@ -1,13 +1,14 @@
 export async function ask(
   text: string,
   question: string,
+  target: string,
   signal: AbortSignal,
   onText: (value: string) => void,
 ) {
   const response = await fetch("/api/assistant", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Agora": "reader" },
-    body: JSON.stringify({ text, question }),
+    body: JSON.stringify({ text, question, target }),
     signal,
   });
   if (!response.ok || !response.body)

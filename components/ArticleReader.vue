@@ -20,6 +20,11 @@ function highlight(edit: boolean) {
   selection.value = undefined;
   getSelection()?.removeAllRanges();
 }
+function saveTranslation(text: string) {
+  if (!selection.value) return;
+  selection.value.note = text;
+  highlight(false);
+}
 function reset() {
   selection.value = undefined;
   viewport.value?.scrollTo(0, 0);
@@ -76,10 +81,21 @@ defineExpose({ reset, locate });
         @click="assistant?.open(doc.body.slice(selection.start, selection.end))"
       >
         提问</button
+      ><button
+        @mousedown.prevent
+        @click="
+          assistant?.open(doc.body.slice(selection.start, selection.end), true)
+        "
+      >
+        翻译</button
       ><button @mousedown.prevent @click="highlight(false)">高亮</button
       ><button @mousedown.prevent @click="highlight(true)">写批注</button
       ><button @click="selection = undefined">×</button>
     </div>
-    <AssistantDialog :key="doc.id" ref="assistant" />
+    <AssistantDialog
+      :key="doc.id"
+      ref="assistant"
+      @translated="saveTranslation"
+    />
   </main>
 </template>
