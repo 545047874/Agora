@@ -1,14 +1,26 @@
+import type { Turn } from "../data/types";
 export async function ask(
   text: string,
   question: string,
   target: string,
+  history: Turn[],
   signal: AbortSignal,
   onText: (value: string) => void,
 ) {
   const response = await fetch("/api/assistant", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Agora": "reader" },
-    body: JSON.stringify({ text, question, target }),
+    body: JSON.stringify({
+      text,
+      question,
+      target,
+      history: history
+        .slice(-6)
+        .map(({ question, answer }) => ({
+          question,
+          answer: answer.slice(0, 2400),
+        })),
+    }),
     signal,
   });
   if (!response.ok || !response.body)

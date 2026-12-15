@@ -1,8 +1,12 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { Paper } from "./types";
+import type { Paper, Chat } from "./types";
 import { samples } from "./samples";
-const db = new Dexie("Agora") as Dexie & { papers: EntityTable<Paper, "id"> };
+export const db = new Dexie("Agora") as Dexie & {
+  papers: EntityTable<Paper, "id">;
+  chats: EntityTable<Chat, "id">;
+};
 db.version(1).stores({ papers: "id" });
+db.version(2).stores({ chats: "id,paperId" });
 
 export async function loadPapers() {
   await db.transaction("rw", db.papers, async () => {

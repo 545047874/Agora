@@ -93,6 +93,7 @@ defineExpose({ reset, locate });
       ><button @click="selection = undefined">×</button>
     </div>
     <AssistantDialog
+      :paper-id="doc.id"
       :key="doc.id"
       ref="assistant"
       @translated="saveTranslation"
