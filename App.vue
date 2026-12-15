@@ -52,13 +52,16 @@ function resetView() {
   reader.value?.reset();
 }
 function openPaper(paper: Paper) {
+  if (doc.value?.id === paper.id) resetView();
   choose(paper);
-  resetView();
+  side.value = "";
+  active.value = -1;
 }
 async function importPaper(draft: Draft) {
   if (!(await add(draft))) return false;
   library.value?.reset();
-  resetView();
+  side.value = "";
+  active.value = -1;
   return true;
 }
 async function highlight(note: Note, write: boolean) {
@@ -127,6 +130,7 @@ function removeNote(index: number) {
       :doc="doc"
       :active="active"
       @notes="toggle('notes')"
+      @open="openPaper"
       @highlight="highlight"
       @collect="vocabulary?.open($event)"
     />

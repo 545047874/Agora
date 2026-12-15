@@ -195,6 +195,15 @@ textarea {
   color: #607a70;
   font-size: 12px;
 }
+main .strip {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 38px;
+}
+.strip + .bar {
+  top: 38px;
+}
 .bar {
   position: sticky;
   top: 0;
@@ -266,6 +275,9 @@ form > * {
   nav,
   aside {
     display: none;
+  }
+  section:has(.strip) .show {
+    top: 164px;
   }
   .show {
     display: block;

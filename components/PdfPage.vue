@@ -2,6 +2,7 @@
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { openPdf, type Pdf } from "../reader/pdf";
 import { db } from "../data/repository";
+const emit = defineEmits(["ready"]);
 const props = defineProps<{ id: string; page: number }>();
 const canvas = ref<HTMLCanvasElement>();
 const status = ref("读取原件…");
@@ -32,6 +33,7 @@ async function paint() {
     await task.promise;
     if (key === generation) {
       status.value = "";
+      queueMicrotask(() => emit("ready"));
       cancel = undefined;
       page.cleanup();
     }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { capture } from "../reader/vocabulary";
+import ReadingTabs from "./ReadingTabs.vue";
 import AssistantDialog from "./AssistantDialog.vue";
 import PdfPage from "./PdfPage.vue";
 import { computed, ref, watch, nextTick } from "vue";
@@ -7,7 +8,7 @@ import type { Paper, Note } from "../data/types";
 import { splitText, readSelection } from "../reader/annotations";
 const assistant = ref<InstanceType<typeof AssistantDialog>>();
 const props = defineProps<{ doc: Paper; active: number; notesOpen: boolean }>();
-const emit = defineEmits(["highlight", "notes", "collect"]);
+const emit = defineEmits(["highlight", "notes", "collect", "open"]);
 const reader = ref<HTMLElement>(),
   viewport = ref<HTMLElement>();
 const size = ref(19);
@@ -43,14 +44,35 @@ const segments = computed(() =>
       })),
   }).map((s) => ({ ...s, a: s.a + start.value })),
 );
+const positions = new Map<
+  string,
+  { top: number; page: number; original: boolean }
+>();
+let restoring = false;
 watch(
   () => props.doc.id,
-  () => {
-    page.value = 1;
-    original.value = true;
+  async (id, old) => {
+    if (viewport.value)
+      positions.set(old, {
+        top: viewport.value.scrollTop,
+        page: page.value,
+        original: original.value,
+      });
+    const position = positions.get(id);
+    page.value = position?.page || 1;
+    original.value = position?.original ?? true;
     reset();
+    restoring = !!position;
+    await nextTick();
+    if (id === props.doc.id && restoring && viewport.value)
+      viewport.value.scrollTop = position?.top || 0;
   },
 );
+function pageReady() {
+  if (restoring && viewport.value)
+    viewport.value.scrollTop = positions.get(props.doc.id)?.top || 0;
+  restoring = false;
+}
 function navigate(n: number) {
   page.value = n;
   reset();
@@ -90,11 +112,13 @@ function saveTranslation(text: string) {
   highlight(false);
 }
 function reset() {
+  restoring = false;
   citation.value = undefined;
   selection.value = undefined;
   viewport.value?.scrollTo(0, 0);
 }
 async function locate(start: number) {
+  restoring = false;
   if (props.doc.offsets) {
     original.value = false;
     page.value = props.doc.offsets.filter((x) => x <= start).length;
@@ -108,6 +132,7 @@ defineExpose({ reset, locate, showSource });
 </script>
 <template>
   <main ref="viewport">
+    <ReadingTabs @open="$emit('open', $event)" />
     <div class="bar">
       <span>{{ doc.topic }}</span
       ><button :disabled="!text.trim()" @click="assistant?.open(text)">
@@ -152,6 +177,7 @@ defineExpose({ reset, locate, showSource });
       </button>
     </div>
     <PdfPage
+      @ready="pageReady"
       v-if="doc.offsets && original"
       :key="doc.id"
       :id="doc.id"
