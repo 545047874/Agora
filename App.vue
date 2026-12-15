@@ -6,11 +6,14 @@ import ImportDialog from "./components/ImportDialog.vue";
 import LibraryPanel from "./components/LibraryPanel.vue";
 import ArticleReader from "./components/ArticleReader.vue";
 import NotesPanel from "./components/NotesPanel.vue";
-import { useLibrary } from "./composables/useLibrary";
+import { useLibraryStore } from "./stores/library";
+import { storeToRefs } from "pinia";
 import type { Draft, Paper, Note } from "./data/types";
 
-const { docs, doc, error, choose, add, append, edit, remove, backup } =
-  useLibrary();
+const store = useLibraryStore();
+const { docs, doc, error } = storeToRefs(store);
+const { choose, add, append, edit, remove, backup } = store;
+void store.initialize();
 const graph = ref<InstanceType<typeof KnowledgeGraph>>();
 const library = ref<InstanceType<typeof LibraryPanel>>();
 const notes = ref<InstanceType<typeof NotesPanel>>();
@@ -74,8 +77,6 @@ function removeNote(index: number) {
   <section v-if="doc">
     <LibraryPanel
       ref="library"
-      :docs="docs"
-      :doc="doc"
       :open="side === 'library'"
       @choose="openPaper"
       @graph="graph?.open()"

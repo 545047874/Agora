@@ -21,6 +21,8 @@ try {
     e.dispatchEvent(new MouseEvent("mouseup"));
   });
   await p.getByText("写批注").click();
+  const current = p.locator("nav button.current");
+  assert.match(await current.innerText(), /1 条摘录/);
   await p.locator("aside textarea").fill("批注测试");
   await p.waitForTimeout(200);
   await p.reload();
@@ -47,6 +49,7 @@ try {
   assert.equal(await p.locator(".focus").textContent(), "Two");
   await p.getByText("移除").click();
   assert.equal(await p.locator(".marked").count(), 0);
+  assert.match(await current.innerText(), /0 条摘录/);
   console.log("Import, highlight, notes, reload, removal passed");
 } finally {
   await browser.close();

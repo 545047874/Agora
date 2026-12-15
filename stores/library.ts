@@ -1,20 +1,21 @@
-import { ref, computed, onMounted, toRaw } from "vue";
+import { defineStore } from "pinia";
+import { ref, computed, toRaw } from "vue";
 import { loadPapers, storePaper, exportPapers } from "../data/repository";
 import type { Paper, Note, Draft } from "../data/types";
-export function useLibrary() {
+export const useLibraryStore = defineStore("library", () => {
   const docs = ref<Paper[]>([]);
   const id = ref(localStorage.agora || "0");
   const error = ref("");
   const doc = computed(
     () => docs.value.find((p) => p.id === id.value) ?? docs.value[0],
   );
-  onMounted(async () => {
+  async function initialize() {
     try {
       docs.value = await loadPapers();
     } catch {
       error.value = "无法打开本地资料库，请允许浏览器使用 IndexedDB。";
     }
-  });
+  }
   function choose(paper: Paper) {
     id.value = localStorage.agora = paper.id;
   }
@@ -50,6 +51,8 @@ export function useLibrary() {
     void save();
   }
   return {
+    id,
+    initialize,
     docs,
     doc,
     error,
@@ -60,4 +63,4 @@ export function useLibrary() {
     remove,
     backup: () => exportPapers(docs.value),
   };
-}
+});

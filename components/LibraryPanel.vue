@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { Paper } from "../data/types";
-const props = defineProps<{ docs: Paper[]; doc: Paper; open: boolean }>();
+import { useLibraryStore } from "../stores/library";
+import { storeToRefs } from "pinia";
+const { docs, doc } = storeToRefs(useLibraryStore());
+defineProps<{ open: boolean }>();
 defineEmits(["choose", "graph"]);
 const q = ref("");
 const search = ref<HTMLInputElement>();
@@ -10,7 +12,7 @@ defineExpose({
   reset: () => (q.value = ""),
 });
 const results = computed(() =>
-  props.docs.filter((d) =>
+  docs.value.filter((d) =>
     [d.title, d.body, d.topic]
       .join(" ")
       .toLowerCase()
