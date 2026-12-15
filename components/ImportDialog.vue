@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, shallowRef } from "vue";
+import WebImport from "./WebImport.vue";
 import type { Draft } from "../data/types";
 const props = defineProps<{
   error: string;
   submit: (draft: Draft) => Promise<boolean>;
 }>();
+const web = ref(false),
+  webPanel = ref<InstanceType<typeof WebImport>>();
 const dialog = ref<HTMLDialogElement>();
 const title = ref(""),
   body = ref(""),
@@ -34,7 +37,7 @@ async function add() {
       pdf.value = undefined;
       info.value = "";
       title.value = body.value = topic.value = "";
-      dialog.value?.querySelector("form")?.reset();
+      dialog.value?.querySelector("input[type=file]")?.closest("form")?.reset();
       dialog.value?.close();
     }
   } finally {
@@ -73,9 +76,39 @@ async function file(e: Event) {
 }
 </script>
 <template>
-  <dialog ref="dialog">
-    <form @submit.prevent="add">
-      <h3>导入文章</h3>
+  <dialog ref="dialog" @close="webPanel?.cancel()">
+    <h3>导入文章</h3>
+    <div class="modes">
+      <button
+        :aria-pressed="!web"
+        :disabled="parsing || pending"
+        @click="
+          webPanel?.cancel();
+          web = false;
+        "
+      >
+        文件或粘贴
+      </button>
+      <button
+        :aria-pressed="web"
+        :disabled="parsing || pending"
+        @click="web = true"
+      >
+        网页链接
+      </button>
+    </div>
+    <WebImport
+      v-show="web"
+      ref="webPanel"
+      :submit="submit"
+      :error="error"
+      @close="
+        dialog?.close();
+        web = false;
+      "
+      @saving="pending = $event"
+    />
+    <form v-show="!web" @submit.prevent="add">
       <input
         type="file"
         accept=".txt,.md,.pdf"
@@ -106,3 +139,22 @@ async function file(e: Event) {
     </form>
   </dialog>
 </template>
+
+<style scoped>
+.modes {
+  display: flex;
+  padding: 3px;
+  background: #edf4f0;
+  border-radius: 9px;
+  margin-bottom: 16px;
+}
+.modes button {
+  flex: 1;
+}
+.modes [aria-pressed="true"] {
+  background: white;
+  color: var(--pine);
+  font-weight: 600;
+  box-shadow: 0 1px 4px #14393217;
+}
+</style>

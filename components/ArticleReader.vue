@@ -140,6 +140,12 @@ defineExpose({ reset, locate, showSource });
     />
     <article v-else>
       <h1>{{ doc.title }}</h1>
+      <div v-if="doc.sourceUrl" class="origin">
+        <span v-if="doc.author">{{ doc.author }} · </span
+        ><a :href="doc.sourceUrl" target="_blank" rel="noopener noreferrer"
+          >查看原文 ↗</a
+        >
+      </div>
       <small
         >{{ doc.id.length === 1 ? "Agora 双语练习" : "个人导入" }}　 /　
         选中文字即可高亮或批注</small
@@ -196,6 +202,12 @@ defineExpose({ reset, locate, showSource });
 </template>
 
 <style scoped>
+.origin {
+  margin-bottom: 10px;
+}
+.origin a {
+  color: var(--pine);
+}
 .text .cited {
   background: #c9eddf;
 }

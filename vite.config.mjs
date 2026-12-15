@@ -1,3 +1,4 @@
+import { installWebImport } from "./reader/web-server.mjs";
 import vue from "@vitejs/plugin-vue";
 import { installAssistant } from "./ai/server.mjs";
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
@@ -22,6 +23,11 @@ export default {
   publicDir,
   plugins: [
     vue(),
+    {
+      name: "agora-web-import",
+      configureServer: installWebImport,
+      configurePreviewServer: installWebImport,
+    },
     {
       name: "agora-pdf-module",
       configureServer(server) {
