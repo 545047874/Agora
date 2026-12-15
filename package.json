@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vue-tsc --noEmit && vite build",
-    "test": "node test.mjs && node tests/assistant.mjs && node tests/history.mjs && node tests/translation.mjs && node tests/graph.mjs && node tests/pdf.mjs && node tests/research.mjs && node tests/web.mjs && node tests/vocabulary.mjs && node tests/search.mjs && node tests/workspace.mjs && node tests/force.mjs && node tests/editor.mjs && node tests/tabs.mjs && node tests/backup.mjs"
+    "test": "node test.mjs && node tests/assistant.mjs && node tests/history.mjs && node tests/translation.mjs && node tests/graph.mjs && node tests/pdf.mjs && node tests/research.mjs && node tests/web.mjs && node tests/vocabulary.mjs && node tests/search.mjs && node tests/workspace.mjs && node tests/force.mjs && node tests/editor.mjs && node tests/tabs.mjs && node tests/backup.mjs",
+    "benchmark": "node --experimental-strip-types tests/performance.mjs"
   },
   "dependencies": {
     "@mozilla/readability": "0.6.0",

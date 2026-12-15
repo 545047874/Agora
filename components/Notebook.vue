@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, nextTick } from "vue";
-import { markdown, render } from "../editor/markdown";
+
 import { useLibraryStore } from "../stores/library";
+let tools: typeof import("../editor/markdown");
 const store = useLibraryStore();
 const dialog = ref<HTMLDialogElement>(),
   editor = ref<HTMLElement>();
@@ -11,13 +12,14 @@ const dirty = ref(false),
   busy = ref(false);
 async function change(next: typeof mode.value) {
   if (mode.value === "rich" && dirty.value && editor.value)
-    text.value = markdown(editor.value);
+    text.value = tools.markdown(editor.value);
   mode.value = next;
   dirty.value = false;
   await nextTick();
-  if (next !== "source" && editor.value) render(editor.value, text.value);
+  if (next !== "source" && editor.value) tools.render(editor.value, text.value);
 }
 async function open() {
+  tools = await import("../editor/markdown");
   text.value = store.doc.memo || "";
   dirty.value = false;
   dialog.value?.showModal();
@@ -25,7 +27,7 @@ async function open() {
 }
 function sync() {
   if (mode.value === "rich" && dirty.value && editor.value)
-    text.value = markdown(editor.value);
+    text.value = tools.markdown(editor.value);
 }
 function close() {
   sync();

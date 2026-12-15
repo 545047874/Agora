@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from "vue";
-import { importWeb } from "../reader/web";
+import type { importWeb } from "../reader/web";
 import type { Draft } from "../data/types";
 const props = defineProps<{
   submit: (draft: Draft) => Promise<boolean>;
@@ -27,6 +27,7 @@ async function load() {
   busy.value = true;
   message.value = "";
   try {
+    const { importWeb } = await import("../reader/web");
     const result = await importWeb(url.value.trim(), current.signal);
     if (current === task) preview.value = result;
   } catch (e) {
