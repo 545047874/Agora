@@ -17,7 +17,7 @@ try {
   assert.ok(
     (await page.locator("blockquote").textContent()).includes("Imagine"),
   );
-  await page.getByText("关闭").click();
+  await page.getByRole("button",{name:"关闭"}).click();
 } finally {
   await browser.close();
 }

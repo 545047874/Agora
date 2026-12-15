@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import type { Paper } from "../data/types";
 const props = defineProps<{ docs: Paper[]; doc: Paper; open: boolean }>();
-defineEmits(["choose"]);
+defineEmits(["choose", "graph"]);
 const q = ref("");
 const search = ref<HTMLInputElement>();
 defineExpose({
@@ -31,6 +31,7 @@ const results = computed(() =>
       aria-label="搜索资料"
       v-model="q"
     />
+    <button @click="$emit('graph')">知识图谱</button>
     <h4>全部资料　{{ results.length }}</h4>
     <button
       v-for="d in results"

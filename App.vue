@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick } from "vue";
+import KnowledgeGraph from "./components/KnowledgeGraph.vue";
 import WorkspaceHeader from "./components/WorkspaceHeader.vue";
 import ImportDialog from "./components/ImportDialog.vue";
 import LibraryPanel from "./components/LibraryPanel.vue";
@@ -10,6 +11,7 @@ import type { Draft, Paper, Note } from "./data/types";
 
 const { docs, doc, error, choose, add, append, edit, remove, backup } =
   useLibrary();
+const graph = ref<InstanceType<typeof KnowledgeGraph>>();
 const library = ref<InstanceType<typeof LibraryPanel>>();
 const notes = ref<InstanceType<typeof NotesPanel>>();
 const reader = ref<InstanceType<typeof ArticleReader>>();
@@ -50,6 +52,13 @@ function locate(index: number) {
   side.value = "";
   reader.value?.locate(doc.value.notes[index].start);
 }
+async function jump(paper: Paper, index?: number) {
+  openPaper(paper);
+  if (index !== undefined) {
+    await nextTick();
+    locate(index);
+  }
+}
 function removeNote(index: number) {
   active.value = -1;
   remove(index);
@@ -69,6 +78,7 @@ function removeNote(index: number) {
       :doc="doc"
       :open="side === 'library'"
       @choose="openPaper"
+      @graph="graph?.open()"
     />
     <ArticleReader
       ref="reader"
@@ -86,5 +96,12 @@ function removeNote(index: number) {
       @remove="removeNote"
     />
   </section>
+  <KnowledgeGraph
+    v-if="doc"
+    ref="graph"
+    :papers="docs"
+    :current="doc.id"
+    @jump="jump"
+  />
   <ImportDialog ref="dialog" :error="error" :submit="importPaper" />
 </template>
