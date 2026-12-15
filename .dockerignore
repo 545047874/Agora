@@ -1,0 +1,8 @@
+**
+!dist/
+!dist/**
+!server.mjs
+!ai/
+!ai/server.mjs
+!reader/
+!reader/web-server.mjs
