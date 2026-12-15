@@ -19,9 +19,9 @@ export const useLibraryStore = defineStore("library", () => {
   function choose(paper: Paper) {
     id.value = localStorage.agora = paper.id;
   }
-  async function save(d = doc.value) {
+  async function save(d = doc.value, file?: File) {
     try {
-      await storePaper(toRaw(d));
+      await storePaper(toRaw(d), file);
       error.value = "";
       return true;
     } catch {
@@ -31,8 +31,9 @@ export const useLibraryStore = defineStore("library", () => {
   }
 
   async function add(draft: Draft) {
-    const paper: Paper = { ...draft, id: Date.now().toString(), notes: [] };
-    if (!(await save(paper))) return false;
+    const { file, ...content } = draft;
+    const paper: Paper = { ...content, id: Date.now().toString(), notes: [] };
+    if (!(await save(paper, file))) return false;
     docs.value.unshift(paper);
     choose(paper);
     return true;

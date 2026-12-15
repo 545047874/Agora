@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AssistantDialog from "./AssistantDialog.vue";
-import { computed, ref } from "vue";
+import PdfPage from "./PdfPage.vue";
+import { computed, ref, watch, nextTick } from "vue";
 import type { Paper, Note } from "../data/types";
 import { splitText, readSelection } from "../reader/annotations";
 const assistant = ref<InstanceType<typeof AssistantDialog>>();
@@ -10,9 +11,50 @@ const reader = ref<HTMLElement>(),
   viewport = ref<HTMLElement>();
 const size = ref(19);
 const selection = ref<Note>();
-const segments = computed(() => splitText(props.doc));
+const page = ref(1),
+  original = ref(true);
+const start = computed(() => props.doc.offsets?.[page.value - 1] ?? 0);
+const end = computed(() =>
+  props.doc.offsets?.[page.value] === undefined
+    ? props.doc.body.length
+    : props.doc.offsets[page.value] - 2,
+);
+const text = computed(() => props.doc.body.slice(start.value, end.value));
+const segments = computed(() =>
+  splitText({
+    ...props.doc,
+    body: text.value,
+    notes: props.doc.notes
+      .filter((n) => n.start >= start.value && n.end <= end.value)
+      .map((n) => ({
+        ...n,
+        start: n.start - start.value,
+        end: n.end - start.value,
+      })),
+  }).map((s) => ({ ...s, a: s.a + start.value })),
+);
+watch(
+  () => props.doc.id,
+  () => {
+    page.value = 1;
+    original.value = true;
+    reset();
+  },
+);
+function navigate(n: number) {
+  page.value = n;
+  reset();
+}
+
 function select() {
-  selection.value = readSelection(reader.value);
+  const result = readSelection(reader.value);
+  selection.value = result
+    ? {
+        ...result,
+        start: result.start + start.value,
+        end: result.end + start.value,
+      }
+    : undefined;
 }
 function highlight(edit: boolean) {
   if (!selection.value) return;
@@ -29,7 +71,12 @@ function reset() {
   selection.value = undefined;
   viewport.value?.scrollTo(0, 0);
 }
-function locate(start: number) {
+async function locate(start: number) {
+  if (props.doc.offsets) {
+    original.value = false;
+    page.value = props.doc.offsets.filter((x) => x <= start).length;
+    await nextTick();
+  }
   reader.value
     ?.querySelector("#s" + start)
     ?.scrollIntoView({ block: "center" });
@@ -40,20 +87,56 @@ defineExpose({ reset, locate });
   <main ref="viewport">
     <div class="bar">
       <span>{{ doc.topic }}</span
-      ><button @click="assistant?.open(doc.body)">AI 问答</button><b></b
+      ><button :disabled="!text.trim()" @click="assistant?.open(text)">
+        AI 问答</button
+      ><b></b
       ><button aria-label="缩小字号" @click="size = Math.max(15, size - 2)">
         A−</button
       ><button aria-label="放大字号" @click="size = Math.min(29, size + 2)">
         A＋</button
       ><button @click="$emit('notes')">批注 {{ doc.notes.length }}</button>
     </div>
-    <article>
+    <div v-if="doc.offsets" class="pager">
+      <button :disabled="page === 1" @click="navigate(page - 1)">上一页</button>
+      <select
+        aria-label="PDF 页码"
+        :value="page"
+        @change="navigate(Number(($event.target as HTMLSelectElement).value))"
+      >
+        <option v-for="n in doc.offsets.length" :key="n" :value="n">
+          {{ n }} / {{ doc.offsets.length }}
+        </option>
+      </select>
+      <button
+        :disabled="page === doc.offsets.length"
+        @click="navigate(page + 1)"
+      >
+        下一页
+      </button>
+      <button
+        @click="
+          original = !original;
+          reset();
+        "
+      >
+        {{ original ? "文本阅读" : "原版阅读" }}
+      </button>
+    </div>
+    <PdfPage
+      v-if="doc.offsets && original"
+      :key="doc.id"
+      :id="doc.id"
+      :page="page"
+    />
+    <article v-else>
       <h1>{{ doc.title }}</h1>
       <small
         >{{ doc.id.length === 1 ? "Agora 双语练习" : "个人导入" }}　 /　
         选中文字即可高亮或批注</small
       >
+      <p v-if="!text.trim()">本页没有文字层，请切换原版阅读。</p>
       <div
+        v-else
         class="text"
         ref="reader"
         :style="{
@@ -100,3 +183,23 @@ defineExpose({ reset, locate });
     />
   </main>
 </template>
+
+<style scoped>
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-bottom: var(--line);
+  padding: 6px 0;
+}
+.pager select {
+  padding: 6px;
+  border: var(--line);
+  border-radius: 6px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+</style>

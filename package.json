@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vue-tsc --noEmit && vite build",
-    "test": "node test.mjs && node tests/assistant.mjs && node tests/history.mjs && node tests/translation.mjs && node tests/graph.mjs"
+    "test": "node test.mjs && node tests/assistant.mjs && node tests/history.mjs && node tests/translation.mjs && node tests/graph.mjs && node tests/pdf.mjs"
   },
   "dependencies": {
     "dexie": "4.4.7",
+    "pdfjs-dist": "4.10.38",
     "pinia": "2.0.19",
     "vue": "3.2.37"
   },
