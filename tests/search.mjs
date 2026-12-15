@@ -44,7 +44,7 @@ try {
   await p.getByText("没有匹配的文章").waitFor();
   await click("＋ 导入文章");
   await p
-    .locator("input[type=file]")
+    .locator("input[type=file][accept*=pdf]")
     .setInputFiles({ name: "Report.pdf", mimeType: "application/pdf", buffer });
   await p.getByText(/2 页 · 已提取/).waitFor();
   await click("保存并阅读");

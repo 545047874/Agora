@@ -11,13 +11,11 @@ try {
   await p.goto(process.env.AGORA_TEST_URL || "http://127.0.0.1:5173/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("＋ 导入文章");
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Report.pdf",
-      mimeType: "application/pdf",
-      buffer: pdf,
-    });
+  await p.locator("input[type=file][accept*=pdf]").setInputFiles({
+    name: "Report.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
   await p.getByText(/2 页 · 已提取/).waitFor();
   await click("保存并阅读");
   await p.locator("canvas").waitFor();

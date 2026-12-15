@@ -7,7 +7,8 @@ try {
   p.on("pageerror", console.error);
   await p.goto("http://127.0.0.1:5173/");
   await p.waitForSelector("article");
-  await p.screenshot({ path: "/private/tmp/agora-reader.png" });
+  if (process.env.AGORA_CAPTURE)
+    await p.screenshot({ path: "/private/tmp/agora-reader.png" });
   await p.getByText("＋ 导入文章").click();
   await p.getByPlaceholder("文章标题").fill("Test");
   await p.getByPlaceholder("粘贴原文或选择").fill("One\n\nTwo");

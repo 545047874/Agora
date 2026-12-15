@@ -20,7 +20,7 @@ try {
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("＋ 导入文章");
   const upload = (buffer) =>
-    p.locator("input[type=file]").setInputFiles({
+    p.locator("input[type=file][accept*=pdf]").setInputFiles({
       name: "Bilingual.pdf",
       mimeType: "application/pdf",
       buffer,
