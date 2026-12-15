@@ -91,6 +91,7 @@ function removeNote(index: number) {
       ref="library"
       :open="side === 'library'"
       @choose="openPaper"
+      @locate="showSource"
       @graph="graph?.open()"
       @research="research?.open()"
       @vocabulary="vocabulary?.open()"
