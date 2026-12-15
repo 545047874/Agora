@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import type { Paper } from "../data/types";
+const props = defineProps<{ docs: Paper[]; doc: Paper; open: boolean }>();
+defineEmits(["choose"]);
+const q = ref("");
+const search = ref<HTMLInputElement>();
+defineExpose({
+  focus: () => search.value?.focus(),
+  reset: () => (q.value = ""),
+});
+const results = computed(() =>
+  props.docs.filter((d) =>
+    [d.title, d.body, d.topic]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.value.trim().toLowerCase()),
+  ),
+);
+</script>
+<template>
+  <nav
+    :class="{
+      show: open,
+    }"
+  >
+    <input
+      ref="search"
+      type="search"
+      placeholder="搜索标题、正文…"
+      aria-label="搜索资料"
+      v-model="q"
+    />
+    <h4>全部资料　{{ results.length }}</h4>
+    <button
+      v-for="d in results"
+      :key="d.id"
+      :class="{
+        current: doc.id === d.id,
+      }"
+      @click="$emit('choose', d)"
+    >
+      {{ d.title }}<small>{{ d.topic }}　/　{{ d.notes.length }} 条摘录</small>
+    </button>
+    <p v-if="!results.length">没有匹配的文章</p>
+    <footer>仅保存在当前浏览器</footer>
+  </nav>
+</template>

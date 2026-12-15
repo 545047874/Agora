@@ -1,0 +1,63 @@
+import { ref, computed, onMounted, toRaw } from "vue";
+import { loadPapers, storePaper, exportPapers } from "../data/repository";
+import type { Paper, Note, Draft } from "../data/types";
+export function useLibrary() {
+  const docs = ref<Paper[]>([]);
+  const id = ref(localStorage.agora || "0");
+  const error = ref("");
+  const doc = computed(
+    () => docs.value.find((p) => p.id === id.value) ?? docs.value[0],
+  );
+  onMounted(async () => {
+    try {
+      docs.value = await loadPapers();
+    } catch {
+      error.value = "无法打开本地资料库，请允许浏览器使用 IndexedDB。";
+    }
+  });
+  function choose(paper: Paper) {
+    id.value = localStorage.agora = paper.id;
+  }
+  async function save(d = doc.value) {
+    try {
+      await storePaper(toRaw(d));
+      error.value = "";
+      return true;
+    } catch {
+      error.value = "本地保存失败，请导出资料备份。";
+      return false;
+    }
+  }
+
+  async function add(draft: Draft) {
+    const paper: Paper = { ...draft, id: Date.now().toString(), notes: [] };
+    if (!(await save(paper))) return false;
+    docs.value.unshift(paper);
+    choose(paper);
+    return true;
+  }
+  function append(note: Note) {
+    const index = doc.value.notes.push(note) - 1;
+    void save();
+    return index;
+  }
+  function edit(index: number, text: string) {
+    doc.value.notes[index].note = text;
+    void save();
+  }
+  function remove(index: number) {
+    doc.value.notes.splice(index, 1);
+    void save();
+  }
+  return {
+    docs,
+    doc,
+    error,
+    choose,
+    add,
+    append,
+    edit,
+    remove,
+    backup: () => exportPapers(docs.value),
+  };
+}
