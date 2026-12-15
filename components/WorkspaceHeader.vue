@@ -22,7 +22,7 @@ defineEmits(["focus", "reset", "library", "backup", "import"]);
         {{ focused ? "退出专注" : "专注阅读" }}
       </button>
       <button @click="$emit('reset')">重置布局</button> </template
-    ><b class="divide"></b><button @click="$emit('backup')">导出资料</button
+    ><b class="divide"></b><button @click="$emit('backup')">备份恢复</button
     ><button class="primary" @click="$emit('import')">＋ 导入文章</button>
   </header>
 </template>

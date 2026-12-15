@@ -4,6 +4,7 @@ import VocabularyDialog from "./components/VocabularyDialog.vue";
 import KnowledgeGraph from "./components/KnowledgeGraph.vue";
 import PanelDivider from "./components/PanelDivider.vue";
 import { useWorkspace } from "./composables/useWorkspace";
+import BackupDialog from "./components/BackupDialog.vue";
 import WorkspaceHeader from "./components/WorkspaceHeader.vue";
 import ImportDialog from "./components/ImportDialog.vue";
 import LibraryPanel from "./components/LibraryPanel.vue";
@@ -17,7 +18,7 @@ import type { Passage } from "./research/retrieve";
 
 const store = useLibraryStore();
 const { docs, doc, error } = storeToRefs(store);
-const { choose, add, append, edit, remove, backup } = store;
+const { choose, add, append, edit, remove } = store;
 void store.initialize();
 const vocabulary = ref<InstanceType<typeof VocabularyDialog>>();
 const research = ref<InstanceType<typeof ResearchDialog>>();
@@ -32,6 +33,7 @@ const graph = ref<InstanceType<typeof KnowledgeGraph>>();
 const library = ref<InstanceType<typeof LibraryPanel>>();
 const notes = ref<InstanceType<typeof NotesPanel>>();
 const reader = ref<InstanceType<typeof ArticleReader>>();
+const backup = ref<InstanceType<typeof BackupDialog>>();
 const dialog = ref<InstanceType<typeof ImportDialog>>();
 const {
   compact,
@@ -97,7 +99,7 @@ function removeNote(index: number) {
     @library="toggle('library')"
     @focus="focus = !focus"
     @reset="reset"
-    @backup="backup"
+    @backup="backup?.open()"
     @import="dialog?.open()"
   />
   <section
@@ -161,5 +163,6 @@ function removeNote(index: number) {
     :current="doc.id"
     @jump="jump"
   />
+  <BackupDialog ref="backup" />
   <ImportDialog ref="dialog" :error="error" :submit="importPaper" />
 </template>
