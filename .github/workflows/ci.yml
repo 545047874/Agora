@@ -1,0 +1,65 @@
+name: Agora
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build && npm run benchmark
+      - name: Browser tests
+        run: |
+          npm run dev &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ >/dev/null
+          npm test
+      - name: Container tests
+        run: |
+          docker compose config -q
+          docker build -t agora:tested .
+          docker run -d --name smoke -p 127.0.0.1:8080:8080 agora:tested
+          export AGORA_TEST_URL=http://127.0.0.1:8080/
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "${AGORA_TEST_URL}healthz"
+          node tests/pdf.mjs
+          node tests/web.mjs
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: docker save agora:tested | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: tested-image
+          path: image.tar.gz
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i image.tar.gz
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME"
+          docker tag agora:tested "$image"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
