@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import Notebook from "./Notebook.vue";
 import { ref } from "vue";
 import type { Paper } from "../data/types";
 defineProps<{ doc: Paper; open: boolean }>();
 const emit = defineEmits(["locate", "edit", "remove"]);
+const notebook = ref<InstanceType<typeof Notebook>>();
 const panel = ref<HTMLElement>();
 function reveal(index: number, edit: boolean) {
   const el = panel.value?.querySelector("#note" + index);
@@ -24,6 +26,14 @@ defineExpose({
       show: open,
     }"
   >
+    <button
+      class="primary"
+      style="margin-bottom: 16px"
+      @click="notebook?.open()"
+    >
+      {{ doc.memo ? "编辑阅读笔记" : "写阅读笔记" }}
+    </button>
+    <Notebook ref="notebook" />
     <h3>
       摘录与批注 <small>{{ doc.notes.length }}</small>
     </h3>

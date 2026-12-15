@@ -5,13 +5,14 @@ export type Paper = {
   topic: string;
   body: string;
   notes: Note[];
+  memo?: string;
   sourceUrl?: string;
   author?: string;
   offsets?: number[];
 };
 export type Draft = Pick<
   Paper,
-  "title" | "topic" | "body" | "offsets" | "sourceUrl" | "author"
+  "title" | "topic" | "body" | "offsets" | "memo" | "sourceUrl" | "author"
 > & {
   file?: File;
 };

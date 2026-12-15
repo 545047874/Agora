@@ -12,6 +12,7 @@ const dialog = ref<HTMLDialogElement>();
 const title = ref(""),
   body = ref(""),
   topic = ref("");
+const md = ref(false);
 const pdf = shallowRef<{ file: File; offsets: number[] }>();
 const info = ref("");
 const parsing = ref(false);
@@ -32,8 +33,10 @@ async function add() {
       topic: topic.value.trim() || "我的资料",
       body: pdf.value ? body.value : body.value.trim(),
       ...pdf.value,
+      ...(md.value ? { memo: body.value.trim() } : {}),
     });
     if (ok) {
+      md.value = false;
       pdf.value = undefined;
       info.value = "";
       title.value = body.value = topic.value = "";
@@ -48,6 +51,7 @@ async function file(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
   if (f) {
     pdf.value = undefined;
+    md.value = /\.md$/i.test(f.name);
     title.value = f.name.replace(/\.[^.]+$/, "");
     body.value = info.value = "";
     parsing.value = true;
@@ -125,6 +129,7 @@ async function file(e: Event) {
         v-model="body"
         rows="10"
       ></textarea>
+      <small v-if="md">Markdown 原文将同时复制到可编辑的阅读笔记。</small>
       <p role="status">{{ info }}</p>
       <div>{{ error }}</div>
       <button type="button" @click="dialog?.close()">取消</button

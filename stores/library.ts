@@ -38,6 +38,12 @@ export const useLibraryStore = defineStore("library", () => {
     choose(paper);
     return true;
   }
+  async function saveMemo(memo: string) {
+    const paper = doc.value;
+    if (!(await save({ ...toRaw(paper), memo }))) return false;
+    paper.memo = memo;
+    return true;
+  }
   function append(note: Note) {
     const index = doc.value.notes.push(note) - 1;
     void save();
@@ -60,6 +66,7 @@ export const useLibraryStore = defineStore("library", () => {
     choose,
     add,
     append,
+    saveMemo,
     edit,
     remove,
     backup: () => exportPapers(docs.value),
