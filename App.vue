@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick } from "vue";
+import VocabularyDialog from "./components/VocabularyDialog.vue";
 import KnowledgeGraph from "./components/KnowledgeGraph.vue";
 import WorkspaceHeader from "./components/WorkspaceHeader.vue";
 import ImportDialog from "./components/ImportDialog.vue";
@@ -16,8 +17,9 @@ const store = useLibraryStore();
 const { docs, doc, error } = storeToRefs(store);
 const { choose, add, append, edit, remove, backup } = store;
 void store.initialize();
+const vocabulary = ref<InstanceType<typeof VocabularyDialog>>();
 const research = ref<InstanceType<typeof ResearchDialog>>();
-async function showSource(source: Passage) {
+async function showSource(source: Pick<Passage, "id" | "start" | "text">) {
   const paper = docs.value.find((p) => p.id === source.id);
   if (!paper) return;
   openPaper(paper);
@@ -91,6 +93,7 @@ function removeNote(index: number) {
       @choose="openPaper"
       @graph="graph?.open()"
       @research="research?.open()"
+      @vocabulary="vocabulary?.open()"
     />
     <ArticleReader
       ref="reader"
@@ -98,6 +101,7 @@ function removeNote(index: number) {
       :active="active"
       @notes="panel('notes')"
       @highlight="highlight"
+      @collect="vocabulary?.open($event)"
     />
     <NotesPanel
       ref="notes"
@@ -108,6 +112,7 @@ function removeNote(index: number) {
       @remove="removeNote"
     />
   </section>
+  <VocabularyDialog ref="vocabulary" @locate="showSource" />
   <ResearchDialog ref="research" @jump="showSource" />
   <KnowledgeGraph
     v-if="doc"

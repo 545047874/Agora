@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capture } from "../reader/vocabulary";
 import AssistantDialog from "./AssistantDialog.vue";
 import PdfPage from "./PdfPage.vue";
 import { computed, ref, watch, nextTick } from "vue";
@@ -6,7 +7,7 @@ import type { Paper, Note } from "../data/types";
 import { splitText, readSelection } from "../reader/annotations";
 const assistant = ref<InstanceType<typeof AssistantDialog>>();
 const props = defineProps<{ doc: Paper; active: number }>();
-const emit = defineEmits(["highlight", "notes"]);
+const emit = defineEmits(["highlight", "notes", "collect"]);
 const reader = ref<HTMLElement>(),
   viewport = ref<HTMLElement>();
 const size = ref(19);
@@ -68,6 +69,18 @@ function select() {
 function highlight(edit: boolean) {
   if (!selection.value) return;
   emit("highlight", selection.value, edit);
+  selection.value = undefined;
+  getSelection()?.removeAllRanges();
+}
+const canCollect = computed(() => {
+  const s = selection.value;
+  if (!s) return false;
+  const term = props.doc.body.slice(s.start, s.end).trim();
+  return term.length <= 100 && /[a-z]/i.test(term);
+});
+function collect(meaning = "") {
+  if (!selection.value || !canCollect.value) return;
+  emit("collect", capture(props.doc, selection.value, meaning));
   selection.value = undefined;
   getSelection()?.removeAllRanges();
 }
@@ -188,6 +201,8 @@ defineExpose({ reset, locate, showSource });
         "
       >
         翻译</button
+      ><button v-if="canCollect" @mousedown.prevent @click="collect()">
+        收词</button
       ><button @mousedown.prevent @click="highlight(false)">高亮</button
       ><button @mousedown.prevent @click="highlight(true)">写批注</button
       ><button @click="selection = undefined">×</button>
@@ -197,11 +212,24 @@ defineExpose({ reset, locate, showSource });
       :key="doc.id"
       ref="assistant"
       @translated="saveTranslation"
+      :can-collect="canCollect"
+      @collect="collect"
     />
   </main>
 </template>
 
 <style scoped>
+.tools {
+  display: flex;
+  max-width: 96vw;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 450px) {
+  .tools button {
+    padding: 10px 7px;
+  }
+}
 .origin {
   margin-bottom: 10px;
 }

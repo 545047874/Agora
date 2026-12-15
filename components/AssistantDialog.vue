@@ -2,7 +2,7 @@
 import { useChatStore } from "../stores/chat";
 import { ref, nextTick, computed, onBeforeUnmount } from "vue";
 import { ask } from "../ai/stream";
-const props = defineProps<{ paperId: string }>();
+const props = defineProps<{ paperId: string; canCollect: boolean }>();
 const chat = useChatStore();
 const transcript = ref<HTMLElement>();
 const loading = ref(false);
@@ -28,7 +28,7 @@ async function remove() {
     status.value = "删除失败，请重试";
   }
 }
-const emit = defineEmits(["translated"]);
+const emit = defineEmits(["translated", "collect"]);
 const target = ref("");
 const dialog = ref<HTMLDialogElement>();
 const source = ref(""),
@@ -192,6 +192,17 @@ defineExpose({ open });
       "
     >
       保存为批注
+    </button>
+    <button
+      v-if="
+        canCollect && target === '中文' && answer.trim() && !busy && !status
+      "
+      @click="
+        dialog?.close();
+        emit('collect', answer);
+      "
+    >
+      存入生词本
     </button>
     <p role="status">
       {{ busy ? (answer ? "生成中…" : "等待本地模型…") : status }}
