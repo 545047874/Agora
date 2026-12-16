@@ -15,13 +15,11 @@ try {
   await click("下载完整备份");
   const data = JSON.parse(await readFile(await (await done).path(), "utf8"));
   const send = (obj) =>
-    p
-      .getByLabel("选择备份文件")
-      .setInputFiles({
-        name: "backup.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(obj)),
-      });
+    p.getByLabel("选择备份文件").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(obj)),
+    });
   await send({ format: "bad" });
   await p.getByText(/无法读取备份/).waitFor();
   const paper = {
@@ -53,6 +51,22 @@ try {
     turns: [{ question: "Q", answer: "A" }],
     updated: 1,
   });
+  // A damaged record must never reach the restore confirmation.
+  for (const corrupt of [
+    (archive) => archive.papers.push(paper),
+    (archive) =>
+      archive.papers.at(-1).notes.push({ start: 0, end: 100, note: "" }),
+    (archive) => archive.papers.at(-1).offsets.push(3),
+    (archive) => archive.pdfs.pop(),
+    (archive) => archive.words[0].start++,
+    (archive) => archive.chats[0].turns.pop(),
+  ]) {
+    const invalid = structuredClone(data);
+    corrupt(invalid);
+    await send(invalid);
+    await p.getByText(/无法读取备份/).waitFor();
+    assert.equal(await p.getByText("确认恢复").count(), 0);
+  }
   await send(data);
   await p.getByText(/4 篇文章/).waitFor();
   p.once("dialog", (d) => d.accept());

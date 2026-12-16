@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { ref, shallowRef } from "vue";
-import { downloadBackup, inspect, restore } from "../data/backup";
+import {
+  downloadBackup,
+  inspect,
+  restore,
+  type BackupPreview,
+} from "../data/backup";
 import { useLibraryStore } from "../stores/library";
 const library = useLibraryStore();
 const dialog = ref<HTMLDialogElement>();
 const file = ref<HTMLInputElement>();
-const bundle = shallowRef<Awaited<ReturnType<typeof inspect>>>();
+const bundle = shallowRef<BackupPreview>();
 const overwrite = ref(false),
   busy = ref(false),
   info = ref("");
