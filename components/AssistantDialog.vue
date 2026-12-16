@@ -2,24 +2,42 @@
 import { useChatStore } from "../stores/chat";
 import { ref, nextTick, computed, onBeforeUnmount } from "vue";
 import { ask } from "../ai/stream";
+
 const props = defineProps<{ paperId: string; canCollect: boolean }>();
+const emit = defineEmits(["translated", "collect"]);
 const chat = useChatStore();
+const dialog = ref<HTMLDialogElement>();
 const transcript = ref<HTMLElement>();
+
+const source = ref("");
+const target = ref("");
+const question = ref("");
+const answer = ref("");
+const status = ref("");
 const loading = ref(false);
 const saving = ref(false);
+const busy = ref(false);
+let controller: AbortController | undefined;
+
+const translationReady = computed(() =>
+  Boolean(target.value && answer.value.trim() && !busy.value && !status.value),
+);
 const excerpt = computed(() =>
   target.value ? source.value : (chat.current?.source ?? source.value),
 );
-async function scroll() {
+
+async function scrollToLatestTurn() {
   await nextTick();
   if (transcript.value)
     transcript.value.scrollTop = transcript.value.scrollHeight;
 }
+
 function reset() {
   answer.value = question.value = status.value = "";
-  scroll();
+  scrollToLatestTurn();
 }
-async function remove() {
+
+async function deleteSession() {
   if (!confirm("删除这段对话及其所有记录？")) return;
   try {
     await chat.remove();
@@ -28,15 +46,7 @@ async function remove() {
     status.value = "删除失败，请重试";
   }
 }
-const emit = defineEmits(["translated", "collect"]);
-const target = ref("");
-const dialog = ref<HTMLDialogElement>();
-const source = ref(""),
-  question = ref(""),
-  answer = ref(""),
-  status = ref(""),
-  busy = ref(false);
-let controller: AbortController | undefined;
+
 function stop() {
   controller?.abort();
   controller = undefined;
@@ -44,59 +54,69 @@ function stop() {
   status.value = "已停止";
 }
 onBeforeUnmount(stop);
+
 async function open(text: string, translate = false) {
   target.value = translate ? "中文" : "";
   stop();
   source.value = text;
   question.value = answer.value = status.value = "";
   dialog.value?.showModal();
-  if (!translate) {
-    loading.value = true;
-    try {
-      await chat.load(props.paperId, text);
-      scroll();
-    } catch {
-      status.value = "无法读取历史记录";
-    } finally {
-      loading.value = false;
-    }
+  if (translate) return;
+
+  loading.value = true;
+  try {
+    await chat.load(props.paperId, text);
+    scrollToLatestTurn();
+  } catch {
+    status.value = "无法读取历史记录";
+  } finally {
+    loading.value = false;
   }
 }
+
+async function saveTurn(task: AbortController) {
+  saving.value = true;
+  try {
+    await chat.record(props.paperId, excerpt.value, {
+      question: question.value,
+      answer: answer.value,
+    });
+    if (controller === task) reset();
+  } catch {
+    if (controller === task) status.value = "本轮保存失败，请复制回答后重试。";
+  } finally {
+    saving.value = false;
+  }
+}
+
 async function run() {
   if (busy.value || loading.value || saving.value) return;
-  const task = (controller = new AbortController());
+  const task = new AbortController();
+  controller = task;
   busy.value = true;
   answer.value = status.value = "";
   try {
-    await ask(
-      excerpt.value,
-      target.value || question.value,
-      target.value,
-      target.value ? [] : chat.current?.turns || [],
-      task.signal,
-      (part) => {
+    await ask({
+      text: excerpt.value,
+      question: target.value || question.value,
+      target: target.value,
+      history: target.value ? [] : chat.current?.turns,
+      signal: task.signal,
+      onText(part) {
         if (controller === task) answer.value += part;
       },
-    );
-    if (controller === task && !answer.value.trim())
+    });
+
+    // Ignore late completions after cancellation or switching to another request.
+    if (controller !== task) return;
+    if (!answer.value.trim()) {
       status.value = "模型未返回正文，请重试。";
-    else if (controller === task && !target.value) {
-      saving.value = true;
-      try {
-        await chat.record(props.paperId, excerpt.value, {
-          question: question.value,
-          answer: answer.value,
-        });
-        if (controller === task) reset();
-      } catch {
-        status.value = "本轮保存失败，请复制回答后重试。";
-      } finally {
-        saving.value = false;
-      }
+      return;
     }
-  } catch (e) {
+    if (!target.value) await saveTurn(task);
+  } catch (error) {
     if (controller === task)
-      status.value = e instanceof Error ? e.message : "请求失败";
+      status.value = error instanceof Error ? error.message : "请求失败";
   } finally {
     if (controller === task) busy.value = false;
   }
@@ -135,7 +155,7 @@ defineExpose({ open });
       >
         新对话
       </button>
-      <button v-if="chat.current" :disabled="busy" @click="remove">
+      <button v-if="chat.current" :disabled="busy" @click="deleteSession">
         删除对话
       </button>
     </div>
@@ -185,7 +205,7 @@ defineExpose({ open });
     </form>
     <div class="answer">{{ answer }}</div>
     <button
-      v-if="target && answer.trim() && !busy && !status"
+      v-if="translationReady"
       @click="
         emit('translated', answer);
         dialog?.close();
@@ -194,9 +214,7 @@ defineExpose({ open });
       保存为批注
     </button>
     <button
-      v-if="
-        canCollect && target === '中文' && answer.trim() && !busy && !status
-      "
+      v-if="canCollect && target === '中文' && translationReady"
       @click="
         dialog?.close();
         emit('collect', answer);

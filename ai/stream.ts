@@ -1,13 +1,24 @@
 import type { Turn } from "../data/types";
-export async function ask(
-  text: string,
-  question: string,
-  target: string,
-  history: Turn[],
-  signal: AbortSignal,
-  onText: (value: string) => void,
+
+type AssistantRequest = {
+  text: string;
+  question: string;
+  target?: string;
+  history?: Turn[];
+  research?: boolean;
+  signal: AbortSignal;
+  onText: (value: string) => void;
+};
+
+export async function ask({
+  text,
+  question,
+  target = "",
+  history = [],
   research = false,
-) {
+  signal,
+  onText,
+}: AssistantRequest) {
   const response = await fetch("/api/assistant", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Agora": "reader" },
@@ -25,7 +36,14 @@ export async function ask(
   });
   if (!response.ok || !response.body)
     throw new Error((await response.text()) || "模型不可用");
-  const reader = response.body.getReader();
+  await readAnswer(response.body, onText);
+}
+
+async function readAnswer(
+  body: ReadableStream<Uint8Array>,
+  onText: AssistantRequest["onText"],
+) {
+  const reader = body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
   try {
@@ -33,6 +51,7 @@ export async function ask(
       const { value, done } = await reader.read();
       pending += decoder.decode(value, { stream: !done });
       const lines = pending.split("\n");
+      // Network chunks can split an NDJSON record across reads.
       pending = done ? "" : lines.pop()!;
       for (const line of lines) {
         if (!line.trim()) continue;

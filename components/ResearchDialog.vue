@@ -63,17 +63,15 @@ async function search() {
       )
       .join("\n\n");
     status.value = "正在根据原文回答…";
-    await ask(
-      context,
-      query.value,
-      "",
-      [],
-      current.signal,
-      (part) => {
+    await ask({
+      text: context,
+      question: query.value,
+      research: true,
+      signal: current.signal,
+      onText(part) {
         if (current === task) answer.value += part;
       },
-      true,
-    );
+    });
     if (current === task)
       status.value = answer.value.trim()
         ? ""
