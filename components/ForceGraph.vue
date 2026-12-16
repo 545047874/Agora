@@ -1,139 +1,79 @@
 <script setup lang="ts">
-import { ref, watch, onBeforeUnmount, shallowRef, triggerRef } from "vue";
-import type { relations } from "../graph/relations";
-import type { Paper } from "../data/types";
-type Point = {
-  label: string;
-  paper?: Paper;
-  index?: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-};
-const props = defineProps<{
-  groups: ReturnType<typeof relations>;
-  current: string;
-}>();
+import {
+  computed,
+  ref,
+  watch,
+  onBeforeUnmount,
+  shallowRef,
+  triggerRef,
+} from "vue";
+import {
+  buildGraph,
+  stepLayout,
+  NODE_LIMIT,
+  type GraphNode,
+  type Edge,
+  type TopicGroups,
+} from "../graph/layout";
+
+const props = defineProps<{ groups: TopicGroups; current: string }>();
 const emit = defineEmits(["jump", "filter"]);
-const nodes = shallowRef<Point[]>([]),
-  edges = shallowRef<[number, number][]>([]);
-const scale = ref(1),
-  x = ref(0),
-  y = ref(0),
-  svg = ref<SVGSVGElement>();
+const nodes = shallowRef<GraphNode[]>([]);
+const edges = shallowRef<Edge[]>([]);
 const limited = ref(false);
+const svg = ref<SVGSVGElement>();
+const scale = ref(1);
+const panX = ref(0);
+const panY = ref(0);
+const transform = computed(
+  () =>
+    `translate(${panX.value + 400} ${panY.value + 215}) scale(${scale.value}) translate(-400 -215)`,
+);
+
 let drag: { index: number; x: number; y: number; moved: boolean } | undefined;
-let frame = 0,
-  steps = 0;
-function fit() {
-  x.value = y.value = 0;
+let frame = 0;
+let remainingSteps = 0;
+
+function resetView() {
+  panX.value = panY.value = 0;
   scale.value = 1;
 }
-function build() {
-  fit();
+
+function rebuildGraph() {
+  resetView();
   drag = undefined;
-  const list: Point[] = [],
-    links: [number, number][] = [];
-  const ids = new Map<string, number>();
-  function add(label: string, paper?: Paper, index?: number) {
-    const a = list.length * 2.4;
-    return (
-      list.push({
-        label,
-        paper,
-        index,
-        x: 400 + 180 * Math.cos(a),
-        y: 215 + 120 * Math.sin(a),
-        vx: 0,
-        vy: 0,
-      }) - 1
-    );
-  }
-  limited.value = false;
-  outer: for (const group of props.groups) {
-    if (list.length >= 119) {
-      limited.value = true;
-      break;
-    }
-    const hub = add(group.topic);
-    for (const { paper } of group.rows) {
-      if (list.length >= 120) {
-        limited.value = true;
-        break outer;
-      }
-      const id = add(paper.title, paper);
-      ids.set(paper.id, id);
-      links.push([hub, id]);
-    }
-  }
-  for (const group of props.groups)
-    for (const { paper, related } of group.rows) {
-      const from = ids.get(paper.id);
-      if (from === undefined) continue;
-      for (const other of related) {
-        const to = ids.get(other.id);
-        if (to !== undefined && to > from) links.push([from, to]);
-      }
-      for (const [i, note] of paper.notes.entries()) {
-        if (list.length >= 120) {
-          limited.value = true;
-          break;
-        }
-        links.push([
-          from,
-          add(note.note || paper.body.slice(note.start, note.end), paper, i),
-        ]);
-      }
-    }
-  nodes.value = list;
-  edges.value = links;
-  animate();
-}
-function animate() {
+  const graph = buildGraph(props.groups);
+  nodes.value = graph.nodes;
+  edges.value = graph.edges;
+  limited.value = graph.limited;
+
+  // Settle initial positions before the first paint, even with motion disabled.
   cancelAnimationFrame(frame);
-  steps = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 80;
-  for (let i = 0; i < 36; i++) tick();
-  if (steps) frame = requestAnimationFrame(loop);
+  for (let i = 0; i < 36; i++) stepLayout(nodes.value, edges.value);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animate(80);
 }
-function loop() {
-  tick();
+
+function animate(steps: number) {
+  cancelAnimationFrame(frame);
+  remainingSteps = steps;
+  frame = requestAnimationFrame(renderFrame);
+}
+
+function renderFrame() {
+  stepLayout(nodes.value, edges.value, drag?.index);
   triggerRef(nodes);
-  if (--steps > 0) frame = requestAnimationFrame(loop);
+  if (--remainingSteps > 0) frame = requestAnimationFrame(renderFrame);
 }
-function tick() {
-  const list = nodes.value;
-  function force(a: Point, b: Point, spring: boolean) {
-    const dx = b.x - a.x,
-      dy = b.y - a.y,
-      d = Math.max(Math.hypot(dx, dy), 1);
-    const k = (spring ? (d - 115) * 0.035 : -Math.min(10, 9600 / (d * d))) / d;
-    a.vx += dx * k;
-    a.vy += dy * k;
-    b.vx -= dx * k;
-    b.vy -= dy * k;
-  }
-  for (let i = 0; i < list.length; i++)
-    for (let j = 0; j < i; j++) force(list[i], list[j], false);
-  for (const [i, j] of edges.value) force(list[i], list[j], true);
-  list.forEach((n, i) => {
-    n.vx = (n.vx + (400 - n.x) * 0.009) * 0.74;
-    n.vy = (n.vy + (210 - n.y) * 0.015) * 0.74;
-    if (i !== drag?.index) {
-      n.x = Math.min(724, Math.max(76, n.x + n.vx));
-      n.y = Math.min(384, Math.max(32, n.y + n.vy));
-    }
-  });
-}
+
 function zoom(delta: number) {
   scale.value = Math.min(3, Math.max(0.6, scale.value + delta));
 }
-function start(e: PointerEvent, i = -1) {
+function startDrag(e: PointerEvent, i = -1) {
   if (!e.isPrimary) return;
   svg.value!.setPointerCapture(e.pointerId);
   drag = { index: i, x: e.clientX, y: e.clientY, moved: false };
 }
-function move(e: PointerEvent) {
+function moveDrag(e: PointerEvent) {
   if (!drag || !e.isPrimary) return;
   const ratio = svg.value!.getScreenCTM()!.a;
   const dx = (e.clientX - drag.x) / ratio,
@@ -143,26 +83,25 @@ function move(e: PointerEvent) {
   drag.x = e.clientX;
   drag.y = e.clientY;
   if (drag.index < 0) {
-    x.value += dx;
-    y.value += dy;
+    panX.value += dx;
+    panY.value += dy;
   } else {
     const node = nodes.value[drag.index];
     node.x += dx / scale.value;
     node.y += dy / scale.value;
-    steps = 50;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(loop);
+    animate(50);
   }
 }
-function go(n: Point) {
-  if (n.paper) emit("jump", n.paper, n.index);
-  else emit("filter", n.label);
+function activateNode(node: GraphNode) {
+  if (node.paper) emit("jump", node.paper, node.noteIndex);
+  else emit("filter", node.label);
 }
-function end() {
-  if (drag && !drag.moved && drag.index >= 0) go(nodes.value[drag.index]);
+function endDrag() {
+  if (drag && !drag.moved && drag.index >= 0)
+    activateNode(nodes.value[drag.index]);
   drag = undefined;
 }
-watch(() => props.groups, build, { immediate: true });
+watch(() => props.groups, rebuildGraph, { immediate: true });
 onBeforeUnmount(() => cancelAnimationFrame(frame));
 </script>
 <template>
@@ -170,7 +109,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     <small>● 主题　◉ 文章　<span>● 摘录</span></small>
     <div>
       <button aria-label="缩小图谱" @click="zoom(-0.2)">−</button
-      ><button @click="fit">复位</button
+      ><button @click="resetView">复位</button
       ><button aria-label="放大图谱" @click="zoom(0.2)">＋</button>
     </div>
   </div>
@@ -179,22 +118,12 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     viewBox="0 0 800 430"
     aria-label="力导向知识图谱"
     @wheel.prevent="zoom($event.deltaY > 0 ? -0.12 : 0.12)"
-    @pointerdown="start($event)"
-    @pointermove="move"
-    @pointerup="end"
+    @pointerdown="startDrag($event)"
+    @pointermove="moveDrag"
+    @pointerup="endDrag"
     @pointercancel="drag = undefined"
   >
-    <g
-      :transform="
-        'translate(' +
-        (x + 400) +
-        ' ' +
-        (y + 215) +
-        ') scale(' +
-        scale +
-        ') translate(-400 -215)'
-      "
-    >
+    <g :transform="transform">
       <line
         v-for="([i, j], k) in edges"
         :key="'l' + k"
@@ -204,37 +133,45 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
         :y2="nodes[j].y"
         :class="{
           linked:
-            nodes[i].paper && nodes[j].paper && nodes[j].index === undefined,
+            nodes[i].paper &&
+            nodes[j].paper &&
+            nodes[j].noteIndex === undefined,
         }"
       />
       <g
-        v-for="(n, i) in nodes"
+        v-for="(node, i) in nodes"
         :key="i"
-        :transform="'translate(' + n.x + ' ' + n.y + ')'"
+        :transform="'translate(' + node.x + ' ' + node.y + ')'"
         role="button"
-        :aria-label="n.label"
+        :aria-label="node.label"
         tabindex="0"
-        @keydown.enter="go(n)"
-        @pointerdown.stop="start($event, i)"
+        @keydown.enter="activateNode(node)"
+        @pointerdown.stop="startDrag($event, i)"
       >
-        <title>{{ n.label }}</title>
+        <title>{{ node.label }}</title>
         <circle
-          :r="n.paper ? (n.index === undefined ? 11 : 7) : 16"
+          :r="node.paper ? (node.noteIndex === undefined ? 11 : 7) : 16"
           :fill="
-            !n.paper ? '#155b49' : n.index === undefined ? '#fff' : '#f5c960'
+            !node.paper
+              ? '#155b49'
+              : node.noteIndex === undefined
+                ? '#fff'
+                : '#f5c960'
           "
-          :stroke="n.paper?.id === current ? '#00775e' : '#80aa9f'"
+          :stroke="node.paper?.id === current ? '#00775e' : '#80aa9f'"
           stroke-width="2"
         />
         <text y="32" text-anchor="middle">
-          {{ n.label.length > 15 ? n.label.slice(0, 14) + "…" : n.label }}
+          {{
+            node.label.length > 15 ? node.label.slice(0, 14) + "…" : node.label
+          }}
         </text>
       </g>
     </g>
   </svg>
   <small
     >{{
-      limited ? "仅显示前 120 个节点，可搜索缩小范围。" : ""
+      limited ? `仅显示前 ${NODE_LIMIT} 个节点，可搜索缩小范围。` : ""
     }}拖动节点或画布，点击主题筛选，点击文章或摘录定位。</small
   >
 </template>
