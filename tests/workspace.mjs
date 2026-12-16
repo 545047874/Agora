@@ -8,7 +8,19 @@ try {
   const width = async (selector) =>
     Math.round((await p.locator(selector).boundingBox()).width);
   const resize = async (width) => {
+    // Both desktop widths have two dividers. Wait for the resize event and
+    // Vue's render before dispatching keyboard input against the new bounds.
+    await p.evaluate(() => {
+      window.layoutReady = new Promise((resolve) =>
+        window.addEventListener(
+          "resize",
+          () => requestAnimationFrame(() => resolve()),
+          { once: true },
+        ),
+      );
+    });
     await p.setViewportSize({ width, height: 800 });
+    await p.evaluate(() => window.layoutReady);
     await p.waitForFunction(
       () =>
         document.querySelectorAll(".divider").length ===
